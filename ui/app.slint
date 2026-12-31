@@ -1,0 +1,876 @@
+import {
+    Theme, Numbers, H1, H2, Muted, Small, Value, Card, Pressable, Btn, Choice, Choices, Switch, Check, Slide,
+    Field, NumberBox, Combo, SettingRow, Ends, LevelSlider, MouseArt, Scroll, TextPane
+} from "widgets.slint";
+export { Numbers }
+
+export enum Link { searching, ok, missing }
+export enum Mood { ok, warn, bad }
+
+export struct Clicks {
+    act: int,
+    hap: int,
+    rt: int,
+}
+
+export struct Feature {
+    index: string,
+    id: string,
+    name: string,
+    info: string,
+    ours: bool,
+}
+
+// Everything the Rust side fills in and reacts to.
+export global Ui {
+    in-out property <int> page;
+    in-out property <int> tab;
+    in property <string> version;
+
+    in property <Link> link;
+    in property <string> mouse-name: "Your mouse";
+    in property <string> battery;
+    in property <bool> battery-low;
+    in property <string> toast;
+    in property <Mood> toast-mood;
+    callback connect();
+
+    // Pointer speed
+    in property <string> dpi-text: "–";
+    in-out property <int> dpi-x: 800;
+    in-out property <int> dpi-y: 800;
+    in property <int> dpi-min: 50;
+    in property <int> dpi-max: 48000;
+    in property <int> dpi-step: 50;
+    in-out property <bool> dpi-same: true;
+    in property <bool> has-y: true;
+    in property <bool> has-lod: true;
+    in-out property <int> lod;
+    in property <[Choice]> dpi-presets;
+    in-out property <bool> dpi-dragging;
+    callback dpi-moved(int);
+    callback dpi-released();
+    callback dpi-edited();
+    callback dpi-preset(int);
+    callback dpi-same-clicked(bool);
+    callback lod-picked(int);
+
+    // Click feel
+    in-out property <Clicks> left: { act: 5, hap: 3, rt: 2 };
+    in-out property <Clicks> right: { act: 5, hap: 3, rt: 2 };
+    in-out property <bool> linked: true;
+    in-out property <int> side;
+    in property <[Choice]> click-styles;
+    in-out property <bool> click-dragging;
+    callback clicks-changed(Clicks);
+    callback click-style(int);
+    callback linked-clicked(bool);
+
+    // Responsiveness
+    in property <string> rate-text: "–";
+    in property <string> rate-hint;
+    in property <[Choice]> rates;
+    callback rate-picked(int);
+
+    // Settings
+    in property <bool> remember;
+    in property <bool> autostart;
+    in property <bool> close-to-tray: true;
+    callback remember-clicked(bool);
+    callback autostart-clicked(bool);
+    callback close-to-tray-clicked(bool);
+    callback restore();
+
+    // Advanced
+    in property <string> device-line;
+    in property <[string]> devices: ["Find automatically"];
+    in-out property <int> device;
+    in property <string> mode-text: "mode: -";
+    in property <bool> can-host;
+    in property <bool> can-onboard;
+    in-out property <bool> store-onboard: true;
+    callback use-host();
+    callback use-onboard();
+    in-out property <int> raw-act: 4;
+    in-out property <int> raw-hap;
+    in property <int> raw-act-max: 40;
+    in-out property <int> raw-button;
+    in property <string> raw-line;
+    callback write-raw();
+    in-out property <int> custom-rate: 1000;
+    in property <string> snap-text;
+    in property <string> rate-info;
+    in property <string> dpi-range;
+    callback custom-rate-changed();
+    callback apply-custom-rate();
+    in property <string> config-path;
+    in property <string> config-text;
+    callback save-config();
+    in property <bool> auto-apply;
+    in property <bool> keep;
+    in property <string> service-text: "service: ?";
+    callback auto-apply-clicked(bool);
+    callback keep-clicked(bool);
+    in property <[Feature]> features;
+    callback read-features();
+    in property <string> log;
+    in property <bool> trace;
+    callback trace-clicked(bool);
+    callback log-shown();
+    callback log-copied();
+}
+
+component Page inherits Scroll {
+    in property <string> title;
+    in property <string> subtitle;
+    max-page-width: 900px;
+    VerticalLayout {
+        padding-left: 33px;
+        padding-right: 33px;
+        padding-top: 26px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            vertical-stretch: 0;
+            padding-bottom: root.subtitle != "" ? 4px : 2px;
+            spacing: 14px;
+            H1 { text: root.title; }
+            if root.subtitle != "": Muted { text: root.subtitle; }
+        }
+        @children
+    }
+}
+
+component Filler inherits Rectangle {
+    vertical-stretch: 1;
+    min-height: 0px;
+    preferred-height: 0px;
+}
+
+component SpeedPage inherits Page {
+    property <bool> on: Ui.link == Link.ok;
+    title: "Pointer speed";
+    subtitle: "How far the pointer moves when you move your mouse. This is also called DPI.";
+    Card {
+        HorizontalLayout {
+            spacing: 18px;
+            Text {
+                text: Ui.dpi-text;
+                font-size: 53.3px;
+                font-weight: 700;
+                color: Theme.text;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: 14px;
+                Muted { text: "DPI"; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Small { text: "Exact number"; }
+                NumberBox {
+                    name: "Exact pointer speed";
+                    enabled: root.on;
+                    minimum: Ui.dpi-min;
+                    maximum: Ui.dpi-max;
+                    step: Ui.dpi-step;
+                    value <=> Ui.dpi-x;
+                    finished => { Ui.dpi-edited(); }
+                }
+            }
+        }
+        // x 50 DPI = 200..6400: the useful range; the number box goes further
+        Slide {
+            name: "Pointer speed";
+            enabled: root.on;
+            minimum: 4;
+            maximum: 128;
+            page: 4;
+            value: round(Ui.dpi-x / 50);
+            moved(v) => {
+                Ui.dpi-dragging = self.dragging;
+                Ui.dpi-moved(v);
+            }
+            released => {
+                Ui.dpi-dragging = false;
+                Ui.dpi-released();
+            }
+        }
+        Ends { left: "Slower, more precise"; right: "Faster"; }
+        Choices {
+            model: Ui.dpi-presets;
+            enabled: root.on;
+            picked(v) => { Ui.dpi-preset(v); }
+        }
+    }
+    Card {
+        SettingRow {
+            title: "Same speed in every direction";
+            hint: "Leave this on unless you want up and down to feel different.";
+            Switch {
+                name: "Same speed in every direction";
+                enabled: root.on && Ui.has-y;
+                checked: Ui.dpi-same;
+                clicked(v) => { Ui.dpi-same-clicked(v); }
+            }
+        }
+        if !Ui.dpi-same: SettingRow {
+            title: "Up and down speed";
+            hint: "The number above is then used for left and right.";
+            NumberBox {
+                name: "Up and down speed";
+                enabled: root.on;
+                minimum: Ui.dpi-min;
+                maximum: Ui.dpi-max;
+                step: Ui.dpi-step;
+                value <=> Ui.dpi-y;
+                finished => { Ui.dpi-edited(); }
+            }
+        }
+    }
+    Card {
+        SettingRow {
+            title: "Lift height";
+            hint: "How high you can lift the mouse before the pointer stops moving.";
+            Choices {
+                width: 270px;
+                enabled: root.on && Ui.has-lod;
+                model: [
+                    { label: "Low", value: 0, checked: Ui.lod == 0, enabled: true },
+                    { label: "Medium", value: 1, checked: Ui.lod == 1, enabled: true },
+                    { label: "High", value: 2, checked: Ui.lod == 2, enabled: true },
+                ];
+                picked(v) => { Ui.lod-picked(v); }
+            }
+        }
+    }
+    Filler { }
+}
+
+component Tile inherits Rectangle {
+    in property <Choice> choice;
+    in property <bool> enabled;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.choice.label + ": " + root.choice.hint;
+    accessible-checkable: true;
+    accessible-checked: root.choice.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    min-height: 68px;
+    horizontal-stretch: 1;
+    preferred-width: 100px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: !root.enabled ? transparent : root.choice.checked || press.focused ? Theme.accent : Theme.line;
+    background: !root.enabled ? #20242c : root.choice.checked ? #1d2c42 : press.hovered ? Theme.hover : Theme.ctl;
+    VerticalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        alignment: center;
+        spacing: 5px;
+        H2 { text: root.choice.label; }
+        Small { text: root.choice.hint; }
+    }
+    press := Pressable {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+component ClickPage inherits Page {
+    property <bool> on: Ui.link == Link.ok;
+    property <Clicks> cur: Ui.side == 0 ? Ui.left : Ui.right;
+    title: "Click feel";
+    subtitle: "Choose how your mouse buttons respond when you press them.";
+    HorizontalLayout {
+        spacing: 10px;
+        vertical-stretch: 0;
+        for s in Ui.click-styles: Tile {
+            choice: s;
+            enabled: root.on;
+            clicked => { Ui.click-style(s.value); }
+        }
+    }
+    Card {
+        HorizontalLayout {
+            spacing: 28px;
+            VerticalLayout {
+                alignment: center;
+                MouseArt {
+                    left: Ui.linked || Ui.side == 0;
+                    right: Ui.linked || Ui.side == 1;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 16px;
+                if !Ui.linked: Choices {
+                    enabled: root.on;
+                    model: [
+                        { label: "Left button", value: 0, checked: Ui.side == 0, enabled: true },
+                        { label: "Right button", value: 1, checked: Ui.side == 1, enabled: true },
+                    ];
+                    picked(v) => { Ui.side = v; }
+                }
+                VerticalLayout {
+                    spacing: 18px;
+                    LevelSlider {
+                        title: "Click depth";
+                        hint: "How far you press before it counts as a click.";
+                        left: "Light press";
+                        right: "Deep press";
+                        maximum: 10;
+                        enabled: root.on;
+                        value: root.cur.act;
+                        shown: root.cur.act + " of 10";
+                        moved(v) => { Ui.clicks-changed({ act: v, hap: root.cur.hap, rt: root.cur.rt }); }
+                        changed dragging => { Ui.click-dragging = self.dragging; }
+                    }
+                    LevelSlider {
+                        title: "Click vibration";
+                        hint: "How strong the click feels under your finger.";
+                        left: "Off";
+                        right: "Strong";
+                        maximum: 6;
+                        enabled: root.on;
+                        value: root.cur.hap;
+                        shown: root.cur.hap == 1 ? "Off" : (root.cur.hap - 1) + " of 5";
+                        moved(v) => { Ui.clicks-changed({ act: root.cur.act, hap: v, rt: root.cur.rt }); }
+                        changed dragging => { Ui.click-dragging = self.dragging; }
+                    }
+                    LevelSlider {
+                        title: "Click release";
+                        hint: "How soon you can click again after letting go.";
+                        left: "Quickest";
+                        right: "Slowest";
+                        maximum: 5;
+                        enabled: root.on;
+                        value: root.cur.rt;
+                        shown: root.cur.rt + " of 5";
+                        moved(v) => { Ui.clicks-changed({ act: root.cur.act, hap: root.cur.hap, rt: v }); }
+                        changed dragging => { Ui.click-dragging = self.dragging; }
+                    }
+                }
+            }
+        }
+    }
+    Card {
+        SettingRow {
+            title: "Same for both buttons";
+            hint: "Turn off to set the left and right buttons separately.";
+            Switch {
+                name: "Same for both buttons";
+                enabled: root.on;
+                checked: Ui.linked;
+                clicked(v) => { Ui.linked-clicked(v); }
+            }
+        }
+    }
+    Filler { }
+}
+
+component RatePage inherits Page {
+    title: "Responsiveness";
+    subtitle: "How often your mouse tells the computer where it is. Also called polling rate. Higher feels smoother but uses more battery.";
+    Card {
+        Text {
+            text: Ui.rate-text;
+            font-size: 53.3px;
+            font-weight: 700;
+            color: Theme.text;
+        }
+        Muted { text: Ui.rate-hint; }
+        Choices {
+            model: Ui.rates;
+            enabled: Ui.link == Link.ok;
+            picked(v) => { Ui.rate-picked(v); }
+        }
+        Ends { left: "Longer battery life"; right: "Smoother"; }
+    }
+    Small { text: "Not sure? 1000 is a great choice for almost everyone."; vertical-stretch: 0; }
+    Filler { }
+}
+
+component SettingsPage inherits Page {
+    title: "Settings";
+    Card {
+        SettingRow {
+            title: "Remember my settings";
+            hint: "Puts your settings back after your mouse sleeps or your computer restarts.";
+            Switch {
+                name: "Remember my settings";
+                checked: Ui.remember;
+                clicked(v) => { Ui.remember-clicked(v); }
+            }
+        }
+    }
+    Card {
+        SettingRow {
+            title: "Start with my computer";
+            hint: "Opens quietly in the background when you sign in.";
+            Switch {
+                name: "Start with my computer";
+                checked: Ui.autostart;
+                clicked(v) => { Ui.autostart-clicked(v); }
+            }
+        }
+    }
+    Card {
+        SettingRow {
+            title: "Keep running when I close the window";
+            hint: "Find it any time next to the clock.";
+            Switch {
+                name: "Keep running when I close the window";
+                checked: Ui.close-to-tray;
+                clicked(v) => { Ui.close-to-tray-clicked(v); }
+            }
+        }
+    }
+    Card {
+        SettingRow {
+            title: "Something feels off?";
+            hint: "Put your saved settings back on the mouse.";
+            Btn {
+                text: "Restore";
+                enabled: Ui.link == Link.ok;
+                clicked => { Ui.restore(); }
+            }
+        }
+    }
+    Small { text: "SUPERSTRIKE Control " + Ui.version; vertical-stretch: 0; }
+    Filler { }
+}
+
+component Tabs inherits HorizontalLayout {
+    in property <[string]> names;
+    in-out property <int> current;
+    vertical-stretch: 0;
+    alignment: start;
+    for name[i] in root.names: Rectangle {
+        height: 36px;
+        accessible-role: tab;
+        accessible-label: name;
+        accessible-item-selectable: true;
+        accessible-item-selected: i == root.current;
+        accessible-action-default => { root.current = i; }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            Text {
+                text: name;
+                font-size: 14px;
+                vertical-alignment: center;
+                color: i == root.current || press.hovered || press.focused ? Theme.text : Theme.muted;
+            }
+        }
+        Rectangle {
+            y: parent.height - 2px;
+            height: 2px;
+            background: i == root.current ? Theme.accent : press.focused ? Theme.muted : transparent;
+        }
+        press := Pressable { clicked => { root.current = i; } }
+    }
+}
+
+component ConnectionTab inherits VerticalLayout {
+    spacing: 12px;
+    Card {
+        H2 { text: "Device"; }
+        Small { text: Ui.device-line; }
+        HorizontalLayout {
+            spacing: 12px;
+            Combo {
+                name: "Device";
+                horizontal-stretch: 1;
+                model: Ui.devices;
+                current <=> Ui.device;
+            }
+            Btn { text: "Reconnect"; clicked => { Ui.connect(); } }
+        }
+    }
+    Card {
+        H2 { text: "Profile mode (HID++ 0x8100)"; }
+        HorizontalLayout {
+            spacing: 12px;
+            Value { text: Ui.mode-text; vertical-alignment: center; horizontal-stretch: 1; }
+            Btn { text: "Use host mode"; enabled: Ui.can-host; clicked => { Ui.use-host(); } }
+            Btn { text: "Use onboard mode"; enabled: Ui.can-onboard; clicked => { Ui.use-onboard(); } }
+        }
+        Check {
+            text: "Store DPI and polling rate in the mouse (recommended)";
+            checked: Ui.store-onboard;
+            clicked(v) => { Ui.store-onboard = v; }
+        }
+        Small {
+            text: "Onboard keeps DPI and polling rate in the mouse. Host mode is lost when the mouse sleeps and can freeze the pointer on some firmware.";
+        }
+    }
+    Filler { }
+}
+
+component Label inherits Text {
+    font-size: 14px;
+    color: Theme.text;
+    vertical-alignment: center;
+}
+
+component ManualTab inherits VerticalLayout {
+    spacing: 12px;
+    property <int> typed-rate: Ui.custom-rate;
+    changed typed-rate => { Ui.custom-rate-changed(); }
+    Card {
+        H2 { text: "Raw click bytes (0x1B0C)"; }
+        HorizontalLayout {
+            spacing: 12px;
+            Label { text: "Actuation"; }
+            NumberBox {
+                name: "Raw actuation";
+                width: 76px;
+                hex: true;
+                minimum: 4;
+                maximum: Ui.raw-act-max;
+                step: 4;
+                value <=> Ui.raw-act;
+            }
+            Label { text: "Haptics"; }
+            NumberBox {
+                name: "Raw haptics";
+                width: 76px;
+                hex: true;
+                maximum: 20;
+                step: 4;
+                value <=> Ui.raw-hap;
+            }
+            Label { text: "Button"; }
+            VerticalLayout {
+                alignment: center;
+                Combo { name: "Button"; width: 78px; model: ["both", "left", "right"]; current <=> Ui.raw-button; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Btn { text: "Write"; clicked => { Ui.write-raw(); } }
+        }
+        Small { text: Ui.raw-line; }
+    }
+    Card {
+        H2 { text: "Custom polling rate"; }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                NumberBox {
+                    name: "Custom polling rate";
+                    width: 110px;
+                    suffix: " Hz";
+                    minimum: 1;
+                    maximum: 8000;
+                    step: 100;
+                    value <=> Ui.custom-rate;
+                }
+            }
+            Value { text: Ui.snap-text; vertical-alignment: center; horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                Btn { text: "Apply"; clicked => { Ui.apply-custom-rate(); } }
+            }
+        }
+        Small { text: Ui.rate-info; }
+    }
+    Card {
+        H2 { text: "DPI range"; }
+        Small { text: Ui.dpi-range; }
+    }
+    Filler { }
+}
+
+component SavedTab inherits VerticalLayout {
+    spacing: 12px;
+    Card {
+        Small { text: Ui.config-path; wrap: char-wrap; }
+        TextPane { text: Ui.config-text; height: 192px; }
+        HorizontalLayout {
+            spacing: 12px;
+            Btn { text: "Save what's on the mouse now"; clicked => { Ui.save-config(); } }
+            Rectangle { horizontal-stretch: 1; }
+            Btn { text: "Apply saved settings"; clicked => { Ui.restore(); } }
+        }
+    }
+    Card {
+        Check {
+            text: "Re-apply at sign-in and when the receiver is plugged in";
+            checked: Ui.auto-apply;
+            clicked(v) => { Ui.auto-apply-clicked(v); }
+        }
+        Check {
+            text: "Background service: re-apply after sleep, reconnect or resume";
+            checked: Ui.keep;
+            clicked(v) => { Ui.keep-clicked(v); }
+        }
+        Small { text: Ui.service-text; }
+    }
+    Filler { }
+}
+
+component Cell inherits Text {
+    font-size: 14px;
+    height: 30px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component FeatureRow inherits HorizontalLayout {
+    in property <Feature> feature;
+    in property <color> color;
+    padding-left: 9px;
+    padding-right: 14px;
+    Cell { text: root.feature.index; color: root.color; width: 100px; }
+    Cell { text: root.feature.id; color: root.color; width: 100px; }
+    Cell { text: root.feature.name; color: root.color; horizontal-stretch: 1; }
+    Cell { text: root.feature.info; color: root.color; width: 130px; }
+}
+
+component FeaturesTab inherits VerticalLayout {
+    spacing: 12px;
+    Field {
+        min-height: 240px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 6px;
+            Rectangle {
+                background: Theme.card;
+                FeatureRow {
+                    color: Theme.muted;
+                    feature: { index: "Index", id: "Feature ID", name: "Name", info: "Flags / version" };
+                }
+            }
+            Scroll {
+                VerticalLayout {
+                    alignment: start;
+                    for f in Ui.features: FeatureRow {
+                        feature: f;
+                        color: f.ours ? Theme.accent : Theme.text;
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        vertical-stretch: 0;
+        Btn { text: "Read feature list"; clicked => { Ui.read-features(); } }
+    }
+}
+
+component LogTab inherits VerticalLayout {
+    spacing: 12px;
+    init => { Ui.log-shown(); }
+    pane := TextPane {
+        min-height: 240px;
+        text: Ui.log;
+        stick-to-end: true;
+    }
+    HorizontalLayout {
+        vertical-stretch: 0;
+        spacing: 12px;
+        Check {
+            text: "Include raw HID++ messages";
+            checked: Ui.trace;
+            horizontal-stretch: 1;
+            clicked(v) => { Ui.trace-clicked(v); }
+        }
+        Btn {
+            text: "Copy log";
+            clicked => {
+                pane.copy-all();
+                Ui.log-copied();
+            }
+        }
+    }
+}
+
+component AdvancedPage inherits Page {
+    title: "Advanced";
+    subtitle: "Technical tools for troubleshooting. You don't need these for everyday use.";
+    Tabs {
+        names: ["Connection", "Manual values", "Saved settings", "Mouse features", "Activity log"];
+        current <=> Ui.tab;
+    }
+    if Ui.tab == 0: ConnectionTab { }
+    if Ui.tab == 1: ManualTab { }
+    if Ui.tab == 2: SavedTab { }
+    if Ui.tab == 3: FeaturesTab { }
+    if Ui.tab == 4: LogTab { }
+}
+
+component NavButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <int> page;
+    property <bool> checked: Ui.page == root.page;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.checked;
+    accessible-action-default => { Ui.page = root.page; }
+    height: 44px;
+    vertical-stretch: 0;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: press.focused ? Theme.accent : transparent;
+    background: root.checked ? Theme.ctl : press.hovered ? Theme.card : transparent;
+    HorizontalLayout {
+        padding-left: 15px;
+        spacing: 13px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                colorize: root.checked ? Theme.accent : Theme.muted;
+                width: 20px;
+                height: 20px;
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: 14px;
+            font-weight: root.checked ? 600 : 500;
+            color: root.checked || press.hovered ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+    }
+    press := Pressable { clicked => { Ui.page = root.page; } }
+}
+
+component Sidebar inherits Rectangle {
+    width: 224px;
+    background: Theme.side;
+    VerticalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 22px;
+        padding-bottom: 16px;
+        spacing: 4px;
+        HorizontalLayout {
+            vertical-stretch: 0;
+            padding-left: 12px;
+            padding-bottom: 14px;
+            Text { text: "SUPERSTRIKE"; font-size: 16px; font-weight: 700; color: Theme.text; }
+        }
+        NavButton { page: 0; text: "Pointer speed"; icon: @image-url("icons/speed.svg"); }
+        NavButton { page: 1; text: "Click feel"; icon: @image-url("icons/click.svg"); }
+        NavButton { page: 2; text: "Responsiveness"; icon: @image-url("icons/rate.svg"); }
+        NavButton { page: 3; text: "Settings"; icon: @image-url("icons/settings.svg"); }
+        Filler { }
+        NavButton { page: 4; text: "Advanced"; icon: @image-url("icons/advanced.svg"); }
+        Rectangle { height: 4px; }
+        Rectangle {
+            vertical-stretch: 0;
+            min-height: 78px;
+            background: Theme.card;
+            border-color: Theme.line;
+            border-width: 1px;
+            border-radius: 14px;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 10px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    MouseArt { width: 32px; height: 50px; left: Ui.link == Link.ok; right: Ui.link == Link.ok; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+                    H2 { text: Ui.mouse-name; overflow: elide; }
+                    Small {
+                        text: Ui.link == Link.ok ? "Connected" : Ui.link == Link.missing ? "Not connected" : "Looking for it…";
+                        color: Ui.link == Link.ok ? Theme.ok : Ui.link == Link.missing ? Theme.warn : Theme.muted;
+                    }
+                    if Ui.battery != "": Small {
+                        text: Ui.battery;
+                        color: Ui.battery-low ? Theme.warn : Theme.muted;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Banner inherits VerticalLayout {
+    padding-left: 32px;
+    padding-right: 32px;
+    padding-top: 18px;
+    Rectangle {
+        background: #33280f;
+        border-color: #5c4816;
+        border-width: 1px;
+        border-radius: 12px;
+        HorizontalLayout {
+            padding-left: 18px;
+            padding-right: 12px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                H2 { text: "We can't find your mouse"; }
+                Small {
+                    text: "Turn it on, give it a wiggle, and check that the USB receiver is plugged in. It connects by itself once it's awake.";
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Btn { text: "Try again"; clicked => { Ui.connect(); } }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "SUPERSTRIKE Control";
+    icon: @image-url("../packaging/superstrike-gui.svg");
+    background: Theme.bg;
+    default-font-size: 14px;
+    min-width: 880px;
+    min-height: 560px;
+    preferred-width: 960px;
+    preferred-height: 700px;
+
+    // a click on an empty spot ends typing in a number box
+    TouchArea { clicked => { nothing.focus(); } }
+    nothing := FocusScope { focus-on-tab-navigation: false; }
+    HorizontalLayout {
+        Sidebar { }
+        VerticalLayout {
+            if Ui.link == Link.missing: Banner { }
+            if Ui.page == 0: SpeedPage { }
+            if Ui.page == 1: ClickPage { }
+            if Ui.page == 2: RatePage { }
+            if Ui.page == 3: SettingsPage { }
+            if Ui.page == 4: AdvancedPage { }
+            HorizontalLayout {
+                vertical-stretch: 0;
+                padding-left: 32px;
+                padding-right: 32px;
+                padding-top: 6px;
+                padding-bottom: 12px;
+                Text {
+                    text: Ui.toast;
+                    font-size: 14px;
+                    min-height: 18px;
+                    overflow: elide;
+                    color: Ui.toast-mood == Mood.ok ? Theme.ok : Ui.toast-mood == Mood.warn ? Theme.warn : Theme.bad;
+                    accessible-role: text;
+                }
+            }
+        }
+    }
+}

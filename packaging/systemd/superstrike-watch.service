@@ -1,0 +1,17 @@
+[Unit]
+Description=Keep Logitech SUPERSTRIKE settings after mouse sleep / reconnect / PC resume
+Documentation=https://github.com/SHAHEII/superstrike-control-linux
+ConditionPathExists=%h/.config/superstrike-hits.conf
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/superstrike-watch
+Restart=on-failure
+RestartSec=5
+Nice=10
+CPUQuota=10%
+MemoryMax=64M
+
+[Install]
+WantedBy=default.target

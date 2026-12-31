@@ -1,0 +1,3 @@
+post_install() {
+  echo "==> Unplug the mouse's USB receiver and plug it back in once, then open SUPERSTRIKE Control from the app menu."
+}

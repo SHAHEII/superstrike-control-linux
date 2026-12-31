@@ -1,0 +1,48 @@
+# Maintainer: SHAHEII
+pkgname=superstrike-control
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='Click feel, DPI and polling rate for the Logitech G PRO X2/X3 SUPERSTRIKE (GUI, tray and command line)'
+arch=(x86_64 aarch64)
+url='https://github.com/SHAHEII/superstrike-control-linux'
+license=(MIT)
+depends=(fontconfig gcc-libs glibc hicolor-icon-theme libxkbcommon systemd)
+makedepends=(cargo)
+optdepends=('wayland: Wayland desktops'
+            'libx11: X11 desktops'
+            'libxcursor: X11 desktops'
+            'libxi: X11 desktops'
+            'libxkbcommon-x11: X11 desktops'
+            'libnotify: desktop notifications')
+install=superstrike-control.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+options=(!lto !debug)
+
+# keep the builder's own folder names out of the programs
+_flags() {
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+}
+
+prepare() {
+  cd "$pkgname-linux-$pkgver"
+  cargo fetch --locked
+}
+
+build() {
+  cd "$pkgname-linux-$pkgver"
+  _flags
+  cargo build --release --frozen
+}
+
+check() {
+  cd "$pkgname-linux-$pkgver"
+  _flags
+  cargo test --release --frozen
+}
+
+package() {
+  cd "$pkgname-linux-$pkgver"
+  sh packaging/install-files.sh "$pkgdir"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

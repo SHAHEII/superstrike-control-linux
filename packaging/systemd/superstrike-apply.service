@@ -1,0 +1,14 @@
+[Unit]
+Description=Re-apply saved Logitech SUPERSTRIKE settings
+Documentation=https://github.com/SHAHEII/superstrike-control-linux
+ConditionPathExists=%h/.config/superstrike-hits.autoapply
+ConditionPathExists=%h/.config/superstrike-hits.conf
+
+[Service]
+Type=oneshot
+# the mouse may still be linking up or asleep after plug-in / sign-in
+ExecStart=/usr/bin/superstrike-hits --apply --wait 45
+TimeoutStartSec=90
+
+[Install]
+WantedBy=default.target

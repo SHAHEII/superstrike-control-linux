@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=SUPERSTRIKE Control
+GenericName=Mouse settings
+Comment=Click feel, pointer speed and polling rate for the Logitech G PRO X2/X3 SUPERSTRIKE
+TryExec=superstrike-gui
+Exec=superstrike-gui
+Icon=superstrike-gui
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=logitech;mouse;superstrike;haptics;actuation;dpi;polling;
+StartupWMClass=superstrike-gui
+StartupNotify=true
