@@ -151,9 +151,13 @@ Packages: `packaging/arch` (makepkg), `packaging/debian/build.sh` (also works in
 
 ## License
 
-[MIT](LICENSE). Copyright (c) 2026 kazehana99k (original project) and SHAHEII.
+[GPL-3.0](LICENSE). Copyright (c) 2026 SHAHEII.
 
-The window is made with [Slint](https://slint.dev), used under its royalty-free licence.
+Anyone can use, share and change this app. Anyone who passes on a copy, changed or not, free or paid, must also offer the source code under the same licence. It can't be turned into a closed-source app.
+
+The original project by kazehana99k is under the MIT licence, and its notice is kept in [NOTICE](NOTICE). Version 2.0.0 was released under MIT.
+
+The window is made with [Slint](https://slint.dev), used under the GPL-3.0.
 
 [![#MadeWithSlint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://madewithslint.com)
 

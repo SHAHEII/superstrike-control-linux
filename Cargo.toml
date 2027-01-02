@@ -2,6 +2,7 @@
 name = "superstrike-control"
 version = "2.0.0"
 edition = "2024"
+license = "GPL-3.0-only"
 [dependencies]
 # drawn without the graphics card: looks the same, about 100 MB less memory, no OpenGL needed
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }

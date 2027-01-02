@@ -20,7 +20,7 @@ rustPlatform.buildRustPackage {
     root = ../.;
     fileset = lib.fileset.unions [
       ../Cargo.toml ../Cargo.lock ../build.rs ../src ../ui ../tests ../packaging ../docs
-      ../README.md ../CHANGELOG.md ../LICENSE
+      ../README.md ../CHANGELOG.md ../LICENSE ../NOTICE
     ];
   };
   cargoLock.lockFile = ../Cargo.lock;
@@ -43,7 +43,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "Click feel, DPI and polling rate for the Logitech G PRO X2/X3 SUPERSTRIKE (GUI, tray and command line)";
     homepage = "https://github.com/SHAHEII/superstrike-control-linux";
-    license = lib.licenses.mit;
+    license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
     mainProgram = "superstrike-gui";
   };

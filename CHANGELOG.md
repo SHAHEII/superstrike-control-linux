@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The licence is now GPL-3.0 instead of MIT: anyone who passes on this app must share its source code too. 2.0.0 stays under MIT.
+
 ## 2.0.0
 
 Rewritten in Rust, with the same window, features and settings files. New home: superstrike-control-linux.

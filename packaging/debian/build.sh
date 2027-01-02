@@ -17,7 +17,8 @@ root=$work/root
 sh packaging/install-files.sh "$root" /usr "$target/release"
 doc=$root/usr/share/doc/superstrike-control
 gzip -9n "$doc/CHANGELOG.md" "$doc/PROTOCOL.md"
-cp LICENSE "$doc/copyright"
+cat NOTICE LICENSE > "$doc/copyright"
+rm "$doc/NOTICE" "$doc/LICENSE"
 
 # libraries the programs link to; the desktop ones below are only loaded while running
 mkdir -p "$work/debian" "$root/DEBIAN"

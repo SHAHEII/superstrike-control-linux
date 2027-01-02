@@ -16,6 +16,6 @@ for s in superstrike-watch superstrike-apply; do
 done
 install -Dm644 packaging/superstrike-gui.desktop "$d/share/applications/superstrike-gui.desktop"
 install -Dm644 packaging/superstrike-gui.svg "$d/share/icons/hicolor/scalable/apps/superstrike-gui.svg"
-for f in README.md CHANGELOG.md docs/PROTOCOL.md; do
+for f in README.md CHANGELOG.md docs/PROTOCOL.md LICENSE NOTICE; do
   install -Dm644 "$f" "$d/share/doc/superstrike-control/$(basename "$f")"
 done
