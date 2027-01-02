@@ -1,11 +1,11 @@
 # Maintainer: SHAHEII
 pkgname=superstrike-control
-pkgver=2.0.0
+pkgver=2.0.1
 pkgrel=1
 pkgdesc='Click feel, DPI and polling rate for the Logitech G PRO X2/X3 SUPERSTRIKE (GUI, tray and command line)'
 arch=(x86_64 aarch64)
 url='https://github.com/SHAHEII/superstrike-control-linux'
-license=(MIT)
+license=(GPL-3.0-only)
 depends=(fontconfig gcc-libs glibc hicolor-icon-theme libxkbcommon systemd)
 makedepends=(cargo)
 optdepends=('wayland: Wayland desktops'
@@ -44,5 +44,5 @@ check() {
 package() {
   cd "$pkgname-linux-$pkgver"
   sh packaging/install-files.sh "$pkgdir"
-  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 LICENSE NOTICE -t "$pkgdir/usr/share/licenses/$pkgname/"
 }

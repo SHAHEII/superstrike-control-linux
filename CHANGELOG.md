@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - The licence is now GPL-3.0 instead of MIT: anyone who passes on this app must share its source code too. 2.0.0 stays under MIT.
 
